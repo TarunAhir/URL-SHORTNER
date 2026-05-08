@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>URL-SHORTNER</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>URL-SHORTNER</h1>
+      <form id="shorten-form">
+        <div>
+          <label for="url">Enter URL:</label>
+          <input type="url" name="url" id="url" required />
+        </div>
+        <div>
+        
+          <label for="shortCode">Short Code:</label>
+          <input type="text" name="shortCode" id="shortCode" required />
+        </div>
+        <button type="submit">Shorten</button>
+      </form>
+      <h2>Shortened URLs</h2>
+      <ul id="shorten-urls"></ul>
+    </div>
+
+    <script>
+      const fetchShorten = async () => {
+        const res = await fetch("/links");
+        const links = await res.json();
+        console.log("links :", links);
+        const list = document.getElementById("shorten-urls");
+        list.innerHTML = "";
+
+        for (const [shortCode, url] of Object.entries(links)) {
+          const li = document.createElement("li");
+          const truncatedURL =
+            url.length >= 30 ? `${url.slice(0, 30)}...` : url;
+          li.innerHTML = `<a href="/${shortCode}" target="_blank">${window.location.origin}/${shortCode}</a> -> ${truncatedURL}`;
+          list.appendChild(li);
+        }
+      };
+
+      document
+        .getElementById("shorten-form")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const formData = new FormData(event.target);
+          const url = formData.get("url");
+          const shortCode = formData.get("shortCode");
+          console.log(url, shortCode);
+          try {
+            const res = await fetch("/shorten", {
+              method: "POST",
+
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url, shortCode }),
+            });
+            if (res.ok) {
+              fetchShorten();
+              alert("Form submitted successfully");
+              event.target.reset();
+            } else {
+              const errMsg = await res.text();
+              alert(errMsg);
+            }
+          } catch (error) {
+            console.log(error);
+          }
+        });
+
+      fetchShorten();
+    </script>
+  </body>
+</html>
